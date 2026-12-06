@@ -319,7 +319,7 @@ public class AiFinancialService {
         if (list == null) return fallback;
         List<String> cleaned = list.stream()
                 .filter(s -> s != null && !s.isBlank())
-                .map(String::trim)
+                .map(s -> s.trim())
                 .limit(6)
                 .toList();
         return cleaned.isEmpty() ? fallback : cleaned;

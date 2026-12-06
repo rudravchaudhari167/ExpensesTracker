@@ -58,8 +58,8 @@ public class FinancialDataScopeService {
         return all.stream()
                 .filter(tx -> tx != null && tx.getAmount() != null)
                 .sorted(Comparator
-                        .comparing(Transaction::getDate, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(Transaction::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .comparing((Transaction tx) -> tx.getDate(), Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing((Transaction tx) -> tx.getId(), Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
 

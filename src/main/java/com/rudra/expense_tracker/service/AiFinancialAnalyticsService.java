@@ -8,11 +8,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Deterministic backend financial analytics engine.
@@ -94,17 +92,21 @@ public class AiFinancialAnalyticsService {
                 expenses, allCategoryStats, totalIncome, anchorMonth, symbol
         );
 
-        BigDecimal estimatedSavingsPotential = scale(
-                budgetRecommendations.stream()
-                        .map(AiBudgetRecommendationDto::potentialSavings)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-        );
+        BigDecimal estimatedSavingsPotential = BigDecimal.ZERO;
+        for (AiBudgetRecommendationDto rec : budgetRecommendations) {
+            if (rec.potentialSavings() != null) {
+                estimatedSavingsPotential = estimatedSavingsPotential.add(rec.potentialSavings());
+            }
+        }
+        estimatedSavingsPotential = scale(estimatedSavingsPotential);
         if (estimatedSavingsPotential.compareTo(BigDecimal.ZERO) == 0 && !unnecessaryExpenses.isEmpty()) {
-            estimatedSavingsPotential = scale(
-                    unnecessaryExpenses.stream()
-                            .map(AiUnnecessaryExpenseDto::potentialMonthlySavings)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add)
-            );
+            BigDecimal leakSavings = BigDecimal.ZERO;
+            for (AiUnnecessaryExpenseDto leak : unnecessaryExpenses) {
+                if (leak.potentialMonthlySavings() != null) {
+                    leakSavings = leakSavings.add(leak.potentialMonthlySavings());
+                }
+            }
+            estimatedSavingsPotential = scale(leakSavings);
         }
 
         int healthScore = computeHealthScore(totalIncome, totalExpenses, savingsRate, allCategoryStats, anomalyAlerts);
@@ -373,9 +375,9 @@ public class AiFinancialAnalyticsService {
             return now;
         }
         return transactions.stream()
-                .map(Transaction::getDate)
+                .map(tx -> tx.getDate())
                 .filter(Objects::nonNull)
-                .map(YearMonth::from)
+                .map(date -> YearMonth.from(date))
                 .max(Comparator.naturalOrder())
                 .orElse(now);
     }
@@ -450,9 +452,9 @@ public class AiFinancialAnalyticsService {
             YearMonth ym = YearMonth.from(tx.getDate());
             BigDecimal amt = tx.getAmount().abs();
             if (tx.getType() == TransactionType.INCOME) {
-                incomeMap.merge(ym, amt, BigDecimal::add);
+                incomeMap.merge(ym, amt, (a, b) -> a.add(b));
             } else if (tx.getType() == TransactionType.EXPENSE) {
-                expenseMap.merge(ym, amt, BigDecimal::add);
+                expenseMap.merge(ym, amt, (a, b) -> a.add(b));
             }
         }
 
@@ -533,9 +535,7 @@ public class AiFinancialAnalyticsService {
             groupedByTitle.computeIfAbsent(key, k -> new ArrayList<>()).add(tx);
         }
 
-        BigDecimal avgExpense = expenses.stream()
-                .map(t -> t.getAmount().abs())
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
+        BigDecimal avgExpense = sumExpenseAmounts(expenses)
                 .divide(BigDecimal.valueOf(expenses.size()), 2, RoundingMode.HALF_UP);
 
         List<AiUnnecessaryExpenseDto> flagged = new ArrayList<>();
@@ -544,7 +544,7 @@ public class AiFinancialAnalyticsService {
             String title = scopeService.sanitizeLabel(sample.getTitle(), 60);
             String category = scopeService.sanitizeLabel(sample.getCategory(), 40);
             int freq = group.size();
-            BigDecimal sum = scale(group.stream().map(t -> t.getAmount().abs()).reduce(BigDecimal.ZERO, BigDecimal::add));
+            BigDecimal sum = scale(sumExpenseAmounts(group));
 
             boolean isDiscretionary = matchesKeywords(category, DISCRETIONARY_KEYWORDS)
                     || matchesKeywords(title, DISCRETIONARY_KEYWORDS);
@@ -606,9 +606,7 @@ public class AiFinancialAnalyticsService {
 
         // 2. Single-transaction outlier alerts (> 2.3x average expense when >= 4 expenses exist)
         if (expenses.size() >= 4) {
-            BigDecimal avg = expenses.stream()
-                    .map(t -> t.getAmount().abs())
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+            BigDecimal avg = sumExpenseAmounts(expenses)
                     .divide(BigDecimal.valueOf(expenses.size()), 2, RoundingMode.HALF_UP);
             BigDecimal threshold = avg.multiply(BigDecimal.valueOf(2.3));
 
@@ -650,9 +648,9 @@ public class AiFinancialAnalyticsService {
 
         // Count distinct active expense months to calculate monthly historical averages accurately
         long activeMonths = Math.max(1L, expenses.stream()
-                .map(Transaction::getDate)
+                .map(tx -> tx.getDate())
                 .filter(Objects::nonNull)
-                .map(YearMonth::from)
+                .map(date -> YearMonth.from(date))
                 .distinct()
                 .count());
 
@@ -898,6 +896,17 @@ public class AiFinancialAnalyticsService {
     private String fmt(String symbol, BigDecimal amount) {
         BigDecimal val = amount != null ? scale(amount) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         return symbol + val.toPlainString();
+    }
+
+    private BigDecimal sumExpenseAmounts(List<Transaction> list) {
+        BigDecimal total = BigDecimal.ZERO;
+        if (list == null) return total;
+        for (Transaction tx : list) {
+            if (tx != null && tx.getAmount() != null) {
+                total = total.add(tx.getAmount().abs());
+            }
+        }
+        return total;
     }
 
     private BigDecimal scale(BigDecimal val) {
