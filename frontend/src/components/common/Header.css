@@ -133,6 +133,30 @@
   border-top: 1px solid rgba(242, 139, 80, 0.18);
 }
 
+/* Quick AI Insights Pill */
+.header-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFF6EE;
+  color: var(--color-deep-accent);
+  border: 1px solid rgba(242, 139, 80, 0.32);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.header-ai-btn:hover,
+.header-ai-btn.active {
+  background: #FCDAC7;
+  border-color: var(--color-accent);
+  color: var(--color-text-main);
+}
+
 /* Quick Add Button */
 .header-add-btn {
   display: inline-flex;
@@ -319,6 +343,11 @@
 
   .header-add-btn {
     display: none;
+  }
+
+  .header-ai-btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
   }
 
   .profile-greeting-text {

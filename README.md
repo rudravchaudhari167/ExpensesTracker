@@ -129,6 +129,19 @@ The frontend connects directly to the following Spring Boot REST endpoints:
 | `POST` | `/api/allowances/events` | Record pocket money / allowance top-up | `AllowanceEventRequest` JSON | `201 Created` |
 | `GET` | `/api/allowances/{id}/survival` | Historical cycle survival report | None | `200 OK` |
 | `GET` | `/api/allowances/{id}/weekly-report`| 7-day spending report & dynamic insights | None | `200 OK` |
+| `GET` | `/api/ai/status` | Spring AI LLM configuration & provider status | None | `200 OK` |
+| `GET` | `/api/ai/insights` | AI Insights Dashboard (metrics + Spring AI analysis) | None | `200 OK` |
+| `POST`| `/api/ai/analyze` | Regenerate fresh Spring AI expense analysis | None | `200 OK` |
+| `GET` | `/api/ai/budgets` | Smart monthly budget recommendations & alerts | None | `200 OK` |
+| `POST`| `/api/ai/chat` | Interactive AI Financial Assistant grounded in DB data | `AiChatRequest` JSON | `200 OK` |
+
+### Spring AI Configuration (Environment Variables)
+Set your LLM API key via environment variables (see `.env.example` — never hardcode keys):
+```bash
+export OPENAI_API_KEY=your_api_key_here
+export OPENAI_BASE_URL=https://api.openai.com   # Or Gemini/Groq/OpenRouter OpenAI-compatible URL
+export OPENAI_MODEL=gpt-4o-mini
+```
 
 ### Transaction DTO Structure (`TransactionRequest`):
 ```json

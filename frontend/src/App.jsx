@@ -28,6 +28,8 @@ import allowanceService from './services/allowanceService';
 import SavingsGoalsView from './components/goals/SavingsGoalsView';
 import WhatIfSimulatorView from './components/simulator/WhatIfSimulatorView';
 import MoneyJournalView from './components/journal/MoneyJournalView';
+import AiInsightsDashboard from './components/ai/AiInsightsDashboard';
+import AiAssistantChatbot from './components/ai/AiAssistantChatbot';
 
 import { formatAmountWithSign, formatCurrency } from './utils/currency';
 import './App.css';
@@ -52,6 +54,7 @@ export function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalInitialData, setModalInitialData] = useState(null);
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -130,6 +133,7 @@ export function App() {
         {/* Sticky Top Header */}
         <Header
           onOpenAddModal={handleOpenAddModal}
+          onNavigateAiInsights={() => setActiveTab('ai-insights')}
           isBackendHealthy={isBackendHealthy}
           searchQuery={searchQuery}
           onSearchChange={(q) => {
@@ -208,7 +212,21 @@ export function App() {
             </div>
           )}
 
-          {/* Tab 3: Student Survival Mode */}
+          {/* Tab 3: AI Insights Dashboard */}
+          {activeTab === 'ai-insights' && (
+            <div className="tab-ai-insights animate-fade-in">
+              <AiInsightsDashboard
+                currency={currency}
+                transactionsVersion={`${transactions.length}:${summary.totalExpenses}:${summary.totalIncome}`}
+                isDemoMode={isDemoMode}
+                onOpenChatbot={() => setIsChatOpen(true)}
+                onOpenAddModal={handleOpenAddModal}
+                onShowToast={showToast}
+              />
+            </div>
+          )}
+
+          {/* Tab 4: Student Survival Mode */}
           {activeTab === 'survival' && (
             <div className="tab-survival animate-fade-in">
               <StudentSurvivalDashboard
@@ -328,6 +346,16 @@ export function App() {
 
       {/* Toast Alert Notification */}
       <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {/* Global Interactive AI Financial Assistant Chatbot */}
+      <AiAssistantChatbot
+        isOpen={isChatOpen}
+        onToggle={() => setIsChatOpen((prev) => !prev)}
+        onClose={() => setIsChatOpen(false)}
+        currency={currency}
+        isDemoMode={isDemoMode}
+        onNavigateInsights={() => setActiveTab('ai-insights')}
+      />
     </div>
   );
 }

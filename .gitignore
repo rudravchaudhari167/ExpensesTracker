@@ -36,4 +36,9 @@ build/
 frontend/node_modules/
 frontend/dist/
 
+### Environment ###
+.env
+.env.local
+.env.*.local
+
 .DS_Store

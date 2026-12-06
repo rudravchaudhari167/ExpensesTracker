@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, Plus, ChevronDown, X } from 'lucide-react';
+import { Search, Plus, ChevronDown, X, BrainCircuit } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 import './Header.css';
 
 export function Header({
   onOpenAddModal,
+  onNavigateAiInsights,
   isBackendHealthy = true,
   searchQuery = '',
   onSearchChange,
@@ -62,6 +63,21 @@ export function Header({
           <span className="speech-text">You're doing great! 🎉</span>
           <div className="speech-tail" aria-hidden="true" />
         </div>
+
+        {/* AI Insights Quick Access (especially handy on mobile) */}
+        {onNavigateAiInsights && (
+          <button
+            type="button"
+            id="btn-ai-insights-header"
+            className={`header-ai-btn ${activeTab === 'ai-insights' ? 'active' : ''}`}
+            onClick={onNavigateAiInsights}
+            aria-label="Open AI Insights Dashboard"
+            title="AI Insights Dashboard"
+          >
+            <BrainCircuit size={16} />
+            <span>AI Insights</span>
+          </button>
+        )}
 
         {/* Quick Add CTA */}
         <button

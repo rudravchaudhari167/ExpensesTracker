@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   Target,
   Sparkles,
+  BrainCircuit,
   BookOpen,
   Settings,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ export function Sidebar({ activeTab, onSelectTab, transactionCount = 0 }) {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight, count: transactionCount },
+    { id: 'ai-insights', label: 'AI Insights', icon: BrainCircuit, badge: 'AI' },
     { id: 'survival', label: 'Student Survival', icon: GraduationCap, badge: 'NEW' },
     { id: 'analytics', label: 'Analytics', icon: PieChart },
     { id: 'budgets', label: 'Budgets', icon: ShoppingBag },
