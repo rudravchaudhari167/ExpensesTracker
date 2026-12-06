@@ -133,6 +133,10 @@ class AiFinancialAnalyticsServiceTest {
 
         FinancialSnapshot snapshot = analyticsService.analyze(txs, Optional.empty(), "INR");
 
+        String helloReply = analyticsService.buildDeterministicChatReply(snapshot, "hello");
+        assertTrue(helloReply.contains("Hello!"));
+        assertTrue(helloReply.contains("20000.00"));
+
         String foodReply = analyticsService.buildDeterministicChatReply(snapshot, "How much did I spend on food this month?");
         assertTrue(foodReply.contains("1200.00"));
         assertTrue(foodReply.contains("Food & Dining"));

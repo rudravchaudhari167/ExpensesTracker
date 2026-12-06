@@ -28,6 +28,7 @@ import {
 import aiService from '../../services/aiService';
 import { formatCurrency } from '../../utils/currency';
 import { CategoryIcon } from '../../utils/categoryIcons';
+import { buildOfflineAiInsights } from '../../utils/aiFallback';
 import { UserAvatar } from '../common/UserAvatar';
 import './AiInsightsDashboard.css';
 
@@ -59,6 +60,8 @@ function MonthlyChartTooltip({ active, payload, label, currency }) {
 
 export function AiInsightsDashboard({
   currency = 'INR',
+  transactions = [],
+  summary = {},
   transactionsVersion = 0,
   isDemoMode = false,
   onOpenChatbot,
@@ -72,9 +75,10 @@ export function AiInsightsDashboard({
 
   const loadInsights = useCallback(async (forceRefresh = false) => {
     if (isDemoMode) {
+      setData(buildOfflineAiInsights(transactions, summary, currency));
       setLoading(false);
       setRefreshing(false);
-      setError('Connect your Spring Boot backend to run live Spring AI analysis on your database.');
+      setError(null);
       return;
     }
 
@@ -100,21 +104,27 @@ export function AiInsightsDashboard({
         );
       }
     } catch (err) {
-      setError(err?.message || 'Unable to load AI financial insights.');
+      if (err?.status === 0 || err?.status === 404) {
+        setData(buildOfflineAiInsights(transactions, summary, currency));
+        setError(null);
+      } else {
+        setError(err?.message || 'Unable to load AI financial insights.');
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [currency, isDemoMode, onShowToast]);
+  }, [currency, isDemoMode, onShowToast, summary, transactions]);
 
   useEffect(() => {
     let active = true;
     if (isDemoMode) {
       Promise.resolve().then(() => {
         if (!active) return;
+        setData(buildOfflineAiInsights(transactions, summary, currency));
         setLoading(false);
         setRefreshing(false);
-        setError('Connect your Spring Boot backend to run live Spring AI analysis on your database.');
+        setError(null);
       });
       return () => {
         active = false;
@@ -130,7 +140,12 @@ export function AiInsightsDashboard({
       })
       .catch((err) => {
         if (!active) return;
-        setError(err?.message || 'Unable to load AI financial insights.');
+        if (err?.status === 0 || err?.status === 404) {
+          setData(buildOfflineAiInsights(transactions, summary, currency));
+          setError(null);
+        } else {
+          setError(err?.message || 'Unable to load AI financial insights.');
+        }
       })
       .finally(() => {
         if (active) {
@@ -142,7 +157,7 @@ export function AiInsightsDashboard({
     return () => {
       active = false;
     };
-  }, [currency, isDemoMode, transactionsVersion]);
+  }, [currency, isDemoMode, summary, transactions, transactionsVersion]);
 
   const handleRefresh = () => {
     loadInsights(true);
@@ -255,13 +270,22 @@ export function AiInsightsDashboard({
         </div>
       </section>
 
-      {/* Non-fatal notice if LLM key isn't configured */}
+      {/* Non-fatal notice if LLM key isn't configured or running in Showcase/Offline mode */}
       {hasData && !data?.aiPowered && (
         <div className="ai-notice-banner card-surface" role="status">
           <Lightbulb size={18} className="ai-notice-icon" />
           <span>
-            Showing verified backend financial calculations &amp; smart rules. Set{' '}
-            <code>OPENAI_API_KEY</code> in your environment to enable live generative LLM commentary.
+            {data?.aiStatus === 'OFFLINE_SMART_ENGINE' ? (
+              <>
+                Showcase/Offline Smart Analysis active using your displayed transactions. Run the Spring Boot backend locally or set{' '}
+                <code>VITE_API_BASE_URL</code> for live Spring AI + MySQL analysis.
+              </>
+            ) : (
+              <>
+                Showing verified backend financial calculations &amp; smart rules. Set{' '}
+                <code>OPENAI_API_KEY</code> in your environment to enable live generative LLM commentary.
+              </>
+            )}
           </span>
         </div>
       )}

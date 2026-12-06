@@ -217,6 +217,8 @@ export function App() {
             <div className="tab-ai-insights animate-fade-in">
               <AiInsightsDashboard
                 currency={currency}
+                transactions={transactions}
+                summary={summary}
                 transactionsVersion={`${transactions.length}:${summary.totalExpenses}:${summary.totalIncome}`}
                 isDemoMode={isDemoMode}
                 onOpenChatbot={() => setIsChatOpen(true)}
@@ -353,6 +355,8 @@ export function App() {
         onToggle={() => setIsChatOpen((prev) => !prev)}
         onClose={() => setIsChatOpen(false)}
         currency={currency}
+        transactions={transactions}
+        summary={summary}
         isDemoMode={isDemoMode}
         onNavigateInsights={() => setActiveTab('ai-insights')}
       />

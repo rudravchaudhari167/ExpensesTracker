@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import aiService from '../../services/aiService';
 import { getCurrencySymbol } from '../../utils/currency';
+import { buildOfflineAiChatReply } from '../../utils/aiFallback';
 import './AiAssistantChatbot.css';
 
 function createMessageId(prefix) {
@@ -60,6 +61,8 @@ export function AiAssistantChatbot({
   onToggle,
   onClose,
   currency = 'INR',
+  transactions = [],
+  summary = {},
   isDemoMode = false,
   onNavigateInsights,
 }) {
@@ -152,13 +155,13 @@ export function AiAssistantChatbot({
 
     try {
       if (isDemoMode) {
+        const offline = buildOfflineAiChatReply(trimmed, transactions, summary, currency);
         setMessages((prev) => [
           ...prev,
           {
             id: createMessageId('bot'),
             role: 'assistant',
-            content:
-              'You are currently in Showcase/Offline mode. Connect your Spring Boot backend to chat with Spring AI using your live MySQL database!',
+            content: offline.reply,
             aiPowered: false,
           },
         ]);
@@ -183,17 +186,31 @@ export function AiAssistantChatbot({
         },
       ]);
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: createMessageId('err'),
-          role: 'assistant',
-          isError: true,
-          content:
-            err?.message ||
-            'Could not reach Spendl AI right now. Please verify your Spring Boot server is running.',
-        },
-      ]);
+      // Seamless fallback to local transaction analysis if backend is unreachable (status 0 or 404 SPA fallback)
+      if (err?.status === 0 || err?.status === 404) {
+        const offline = buildOfflineAiChatReply(trimmed, transactions, summary, currency);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createMessageId('bot'),
+            role: 'assistant',
+            content: offline.reply,
+            aiPowered: false,
+          },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createMessageId('err'),
+            role: 'assistant',
+            isError: true,
+            content:
+              err?.message ||
+              'Could not reach Spendl AI right now. Please verify your Spring Boot server is running.',
+          },
+        ]);
+      }
     } finally {
       setSending(false);
     }

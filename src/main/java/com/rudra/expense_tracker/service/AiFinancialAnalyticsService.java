@@ -264,10 +264,23 @@ public class AiFinancialAnalyticsService {
             return "You don't have any recorded transactions in your database yet. Add some expenses or income first, and I'll analyze your real spending patterns right away!";
         }
 
-        String q = userMessage == null ? "" : userMessage.toLowerCase(Locale.ROOT);
+        String q = userMessage == null ? "" : userMessage.toLowerCase(Locale.ROOT).trim();
         String sym = snapshot.currencySymbol();
         AiCategoryStatDto top = snapshot.biggestCategory();
         AiMonthlyComparisonDto mom = snapshot.monthlyComparison();
+
+        if (q.matches("^(hi|hello|hey|hola|namaste|good\\s+(morning|afternoon|evening))[!.,?\\s]*$")) {
+            return String.format(
+                    "Hello! 👋 Here's a quick look at your live finances: you've logged **%d transactions** with **%s** in income, **%s** in expenses, and a **%s** net balance (%.1f%% savings rate). %s\n\nAsk me things like:\n- Where am I wasting the most money?\n- Which category has the highest expenses?\n- How can I save %s2,000 next month?",
+                    snapshot.totalTransactions(),
+                    fmt(sym, snapshot.totalIncome()),
+                    fmt(sym, snapshot.totalExpenses()),
+                    fmt(sym, snapshot.netBalance()),
+                    snapshot.savingsRatePercent(),
+                    top != null ? "Your top spending area is **" + top.category() + "** (" + fmt(sym, top.totalAmount()) + ")." : "",
+                    sym
+            ).trim();
+        }
 
         // Check if user asks about a specific category (e.g., food, coffee, shopping, groceries)
         for (AiCategoryStatDto cat : snapshot.allCategories()) {
